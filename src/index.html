@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+        }
+        .accent-gradient {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+        }
+        .input-ring:focus {
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.3);
+        }
+        .qr-shadow {
+            box-shadow: 0 25px 60px rgba(0,0,0,0.15), 0 10px 20px rgba(0,0,0,0.1);
+        }
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(99,102,241,0.4);
+        }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dot-pattern {
+            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="gradient-bg dot-pattern min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-5xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8 fade-in">
+            <div class="inline-flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 accent-gradient rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/>
+                        <rect x="20" y="14" width="1" height="3"/><rect x="14" y="20" width="3" height="1"/><rect x="20" y="20" width="1" height="1"/>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-white tracking-tight">QR Code Generator</h1>
+            </div>
+            <p class="text-slate-400 text-sm">Generate beautiful QR codes with custom colors and your logo</p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- Controls Panel -->
+            <div class="flex-1 glass rounded-2xl p-6 border border-white/20 fade-in">
+                <!-- URL Input -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">URL or Text</label>
+                    <div class="relative">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+                            <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+                        </svg>
+                        <input type="text" id="url-input" placeholder="https://example.com"
+                            class="w-full pl-11 pr-4 py-3 bg-white/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 input-ring focus:outline-none focus:border-indigo-400 transition-all text-sm"
+                            value="https://example.com" oninput="generateQR()">
+                    </div>
+                </div>
+
+                <!-- Colors -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Foreground</label>
+                        <div class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-xl px-3 py-2">
+                            <input type="color" id="fg-color" value="#000000" class="w-8 h-8 rounded-lg" onchange="generateQR()">
+                            <span id="fg-hex" class="text-sm text-slate-600 font-mono">#000000</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Background</label>
+                        <div class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-xl px-3 py-2">
+                            <input type="color" id="bg-color" value="#ffffff" class="w-8 h-8 rounded-lg" onchange="generateQR()">
+                            <span id="bg-hex" class="text-sm text-slate-600 font-mono">#ffffff</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Style -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Module Style</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setStyle('square')" id="style-square" class="style-btn active-style px-3 py-2 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-700 text-sm font-medium transition-all">Square</button>
+                        <button onclick="setStyle('rounded')" id="style-rounded" class="style-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white/80 text-slate-600 text-sm font-medium transition-all hover:border-slate-300">Rounded</button>
+                        <button onclick="setStyle('dots')" id="style-dots" class="style-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white/80 text-slate-600 text-sm font-medium transition-all hover:border-slate-300">Dots</button>
+                    </div>
+                </div>
+
+                <!-- Margin -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Quiet Zone (Margin): <span id="margin-val" class="text-indigo-600">4</span> modules</label>
+                    <input type="range" id="margin-slider" min="0" max="8" value="4" class="w-full" oninput="document.getElementById('margin-val').textContent=this.value; generateQR()">
+                </div>
+
+                <!-- Logo Upload -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Logo (optional)</label>
+                    <div id="logo-drop-zone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition-colors cursor-pointer"
+                         onclick="document.getElementById('logo-input').click()"
+                         ondragover="event.preventDefault(); this.classList.add('border-indigo-400','bg-indigo-50')"
+                         ondragleave="this.classList.remove('border-indigo-400','bg-indigo-50')"
+                         ondrop="handleDrop(event)">
+                        <input type="file" id="logo-input" accept="image/*" class="hidden" onchange="handleLogo(event)">
+                        <div id="logo-placeholder">
+                            <svg class="w-10 h-10 mx-auto mb-2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/>
+                            </svg>
+                            <p class="text-sm text-slate-500">Click or drag & drop your logo</p>
+                            <p class="text-xs text-slate-400 mt-1">PNG, JPG, SVG recommended</p>
+                        </div>
+                        <div id="logo-preview-container" class="hidden flex items-center justify-center gap-3">
+                            <img id="logo-preview" class="w-12 h-12 object-contain rounded-lg">
+                            <span id="logo-name" class="text-sm text-slate-600"></span>
+                        </div>
+                    </div>
+                    <div id="logo-controls" class="hidden mt-3 space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Logo Size: <span id="logo-size-val" class="text-indigo-600">20</span>%</label>
+                            <input type="range" id="logo-size" min="5" max="35" value="20" class="w-full" oninput="document.getElementById('logo-size-val').textContent=this.value; generateQR()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Logo Padding: <span id="logo-padding-val" class="text-indigo-600">8</span>px</label>
+                            <input type="range" id="logo-padding" min="0" max="20" value="8" class="w-full" oninput="document.getElementById('logo-padding-val').textContent=this.value; generateQR()">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="logo-round" class="accent-indigo-600 w-4 h-4" onchange="generateQR()" checked>
+                            <label for="logo-round" class="text-xs text-slate-600">Rounded logo background</label>
+                        </div>
+                        <button onclick="removeLogo()" class="text-xs text-red-500 hover:text-red-700 font-medium transition-colors">✕ Remove Logo</button>
+                    </div>
+                </div>
+
+                <!-- Download -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="downloadQR('png')"
+                        class="accent-gradient text-white font-semibold py-3 px-4 rounded-xl hover:opacity-90 transition-opacity text-sm flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 10v6m0 0l-3-3m3 3l3-3M3 17v3a2 2 0 002 2h14a2 2 0 002-2v-3"/>
+                        </svg>
+                        Save PNG
+                    </button>
+                    <button onclick="downloadQR('svg')"
+                        class="bg-slate-800 text-white font-semibold py-3 px-4 rounded-xl hover:bg-slate-700 transition-colors text-sm flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 10v6m0 0l-3-3m3 3l3-3M3 17v3a2 2 0 002 2h14a2 2 0 002-2v-3"/>
+                        </svg>
+                        Save SVG
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="flex-1 flex flex-col items-center justify-center glass rounded-2xl p-6 border border-white/20 fade-in">
+                <div id="qr-preview-area" class="bg-white rounded-2xl p-6 qr-shadow">
+                    <canvas id="qr-canvas" width="800" height="800" class="w-64 h-64 sm:w-80 sm:h-80"></canvas>
+                </div>
+                <p id="scan-hint" class="mt-4 text-xs text-slate-500 hidden">✓ Uses error correction level H — scannable with logo</p>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-500 text-xs mt-6">Runs entirely in your browser. No data is sent anywhere.</p>
+    </div>
+
+    <script>
+        let logoImage = null;
+        let moduleStyle = 'square';
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            generateQR();
+            document.getElementById('fg-color').addEventListener('input', e => {
+                document.getElementById('fg-hex').textContent = e.target.value;
+            });
+            document.getElementById('bg-color').addEventListener('input', e => {
+                document.getElementById('bg-hex').textContent = e.target.value;
+            });
+        });
+
+        function setStyle(style) {
+            moduleStyle = style;
+            document.querySelectorAll('.style-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+                btn.classList.add('border-slate-200', 'bg-white/80', 'text-slate-600');
+            });
+            const active = document.getElementById('style-' + style);
+            active.classList.remove('border-slate-200', 'bg-white/80', 'text-slate-600');
+            active.classList.add('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+            generateQR();
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('border-indigo-400', 'bg-indigo-50');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                loadLogo(file);
+            }
+        }
+
+        function handleLogo(e) {
+            const file = e.target.files[0];
+            if (file) loadLogo(file);
+        }
+
+        function loadLogo(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    logoImage = img;
+                    document.getElementById('logo-placeholder').classList.add('hidden');
+                    document.getElementById('logo-preview-container').classList.remove('hidden');
+                    document.getElementById('logo-preview').src = e.target.result;
+                    document.getElementById('logo-name').textContent = file.name;
+                    document.getElementById('logo-controls').classList.remove('hidden');
+                    document.getElementById('scan-hint').classList.remove('hidden');
+                    generateQR();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogo() {
+            logoImage = null;
+            document.getElementById('logo-input').value = '';
+            document.getElementById('logo-placeholder').classList.remove('hidden');
+            document.getElementById('logo-preview-container').classList.add('hidden');
+            document.getElementById('logo-controls').classList.add('hidden');
+            document.getElementById('scan-hint').classList.add('hidden');
+            generateQR();
+        }
+
+        function generateQR() {
+            const text = document.getElementById('url-input').value.trim();
+            if (!text) return;
+
+            const fgColor = document.getElementById('fg-color').value;
+            const bgColor = document.getElementById('bg-color').value;
+            const margin = parseInt(document.getElementById('margin-slider').value);
+
+            // Auto type number (0 = auto)
+            const qr = qrcode(0, 'H');
+            qr.addData(text);
+            qr.make();
+
+            const moduleCount = qr.getModuleCount();
+            const canvas = document.getElementById('qr-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const canvasSize = 1024;
+            const totalModules = moduleCount + margin * 2;
+            const cellSize = canvasSize / totalModules;
+
+            canvas.width = canvasSize;
+            canvas.height = canvasSize;
+
+            // Background
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+            // Draw modules
+            for (let row = 0; row < moduleCount; row++) {
+                for (let col = 0; col < moduleCount; col++) {
+                    if (qr.isDark(row, col)) {
+                        const x = (col + margin) * cellSize;
+                        const y = (row + margin) * cellSize;
+
+                        ctx.fillStyle = fgColor;
+
+                        if (moduleStyle === 'square') {
+                            ctx.fillRect(x, y, cellSize + 0.5, cellSize + 0.5);
+                        } else if (moduleStyle === 'rounded') {
+                            const r = cellSize * 0.3;
+                            ctx.beginPath();
+                            ctx.moveTo(x + r, y);
+                            ctx.lineTo(x + cellSize - r, y);
+                            ctx.quadraticCurveTo(x + cellSize, y, x + cellSize, y + r);
+                            ctx.lineTo(x + cellSize, y + cellSize - r);
+                            ctx.quadraticCurveTo(x + cellSize, y + cellSize, x + cellSize - r, y + cellSize);
+                            ctx.lineTo(x + r, y + cellSize);
+                            ctx.quadraticCurveTo(x, y + cellSize, x, y + cellSize - r);
+                            ctx.lineTo(x, y + r);
+                            ctx.quadraticCurveTo(x, y, x + r, y);
+                            ctx.closePath();
+                            ctx.fill();
+                        } else if (moduleStyle === 'dots') {
+                            ctx.beginPath();
+                            ctx.arc(x + cellSize / 2, y + cellSize / 2, cellSize * 0.42, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+
+            // Draw logo
+            if (logoImage) {
+                const logoPercent = parseInt(document.getElementById('logo-size').value) / 100;
+                const logoPad = parseInt(document.getElementById('logo-padding').value);
+                const isRound = document.getElementById('logo-round').checked;
+
+                const qrArea = moduleCount * cellSize;
+                const logoDrawSize = qrArea * logoPercent;
+                const centerX = (canvasSize - logoDrawSize) / 2;
+                const centerY = (canvasSize - logoDrawSize) / 2;
+
+                // Background behind logo
+                const bgX = centerX - logoPad;
+                const bgY = centerY - logoPad;
+                const bgW = logoDrawSize + logoPad * 2;
+                const bgH = logoDrawSize + logoPad * 2;
+
+                ctx.fillStyle = bgColor;
+                if (isRound) {
+                    ctx.beginPath();
+                    ctx.arc(bgX + bgW / 2, bgY + bgH / 2, bgW / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    const r = 8;
+                    ctx.beginPath();
+                    ctx.moveTo(bgX + r, bgY);
+                    ctx.lineTo(bgX + bgW - r, bgY);
+                    ctx.quadraticCurveTo(bgX + bgW, bgY, bgX + bgW, bgY + r);
+                    ctx.lineTo(bgX + bgW, bgY + bgH - r);
+                    ctx.quadraticCurveTo(bgX + bgW, bgY + bgH, bgX + bgW - r, bgY + bgH);
+                    ctx.lineTo(bgX + r, bgY + bgH);
+                    ctx.quadraticCurveTo(bgX, bgY + bgH, bgX, bgY + bgH - r);
+                    ctx.lineTo(bgX, bgY + r);
+                    ctx.quadraticCurveTo(bgX, bgY, bgX + r, bgY);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Clip logo if round
+                if (isRound) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(centerX + logoDrawSize / 2, centerY + logoDrawSize / 2, logoDrawSize / 2, 0, Math.PI * 2);
+                    ctx.clip();
+                }
+
+                ctx.drawImage(logoImage, centerX, centerY, logoDrawSize, logoDrawSize);
+
+                if (isRound) {
+                    ctx.restore();
+                }
+            }
+        }
+
+        function downloadQR(format) {
+            const canvas = document.getElementById('qr-canvas');
+            if (format === 'png') {
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } else if (format === 'svg') {
+                // Regenerate as SVG
+                const text = document.getElementById('url-input').value.trim();
+                if (!text) return;
+
+                const fgColor = document.getElementById('fg-color').value;
+                const bgColor = document.getElementById('bg-color').value;
+                const margin = parseInt(document.getElementById('margin-slider').value);
+
+                const qr = qrcode(0, 'H');
+                qr.addData(text);
+                qr.make();
+
+                const moduleCount = qr.getModuleCount();
+                const totalModules = moduleCount + margin * 2;
+                const cellSize = 10;
+                const svgSize = totalModules * cellSize;
+
+                let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" width="${svgSize}" height="${svgSize}">`;
+                svg += `<rect width="${svgSize}" height="${svgSize}" fill="${bgColor}"/>`;
+
+                for (let row = 0; row < moduleCount; row++) {
+                    for (let col = 0; col < moduleCount; col++) {
+                        if (qr.isDark(row, col)) {
+                            const x = (col + margin) * cellSize;
+                            const y = (row + margin) * cellSize;
+                            if (moduleStyle === 'dots') {
+                                svg += `<circle cx="${x + cellSize/2}" cy="${y + cellSize/2}" r="${cellSize * 0.42}" fill="${fgColor}"/>`;
+                            } else if (moduleStyle === 'rounded') {
+                                svg += `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="${cellSize*0.3}" fill="${fgColor}"/>`;
+                            } else {
+                                svg += `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fgColor}"/>`;
+                            }
+                        }
+                    }
+                }
+
+                // Embed logo in SVG if present
+                if (logoImage) {
+                    const logoPercent = parseInt(document.getElementById('logo-size').value) / 100;
+                    const logoPad = parseInt(document.getElementById('logo-padding').value);
+                    const isRound = document.getElementById('logo-round').checked;
+
+                    const qrArea = moduleCount * cellSize;
+                    const logoDrawSize = qrArea * logoPercent;
+                    const centerX = (svgSize - logoDrawSize) / 2;
+                    const centerY = (svgSize - logoDrawSize) / 2;
+
+                    const bgX = centerX - logoPad;
+                    const bgY = centerY - logoPad;
+                    const bgW = logoDrawSize + logoPad * 2;
+
+                    if (isRound) {
+                        svg += `<circle cx="${bgX + bgW/2}" cy="${bgY + bgW/2}" r="${bgW/2}" fill="${bgColor}"/>`;
+                    } else {
+                        svg += `<rect x="${bgX}" y="${bgY}" width="${bgW}" height="${bgW}" rx="8" fill="${bgColor}"/>`;
+                    }
+
+                    // Get logo as data URL
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = logoImage.naturalWidth;
+                    tempCanvas.height = logoImage.naturalHeight;
+                    const tempCtx = tempCanvas.getContext('2d');
+                    tempCtx.drawImage(logoImage, 0, 0);
+                    const logoDataUrl = tempCanvas.toDataURL('image/png');
+
+                    if (isRound) {
+                        const clipId = 'logo-clip';
+                        svg += `<defs><clipPath id="${clipId}"><circle cx="${centerX + logoDrawSize/2}" cy="${centerY + logoDrawSize/2}" r="${logoDrawSize/2}"/></clipPath></defs>`;
+                        svg += `<image href="${logoDataUrl}" x="${centerX}" y="${centerY}" width="${logoDrawSize}" height="${logoDrawSize}" clip-path="url(#${clipId})"/>`;
+                    } else {
+                        svg += `<image href="${logoDataUrl}" x="${centerX}" y="${centerY}" width="${logoDrawSize}" height="${logoDrawSize}"/>`;
+                    }
+                }
+
+                svg += `</svg>`;
+
+                const blob = new Blob([svg], { type: 'image/svg+xml' });
+                const link = document.createElement('a');
+                link.download = 'qrcode.svg';
+                link.href = URL.createObjectURL(blob);
+                link.click();
+                URL.revokeObjectURL(link.href);
+            }
+        }
+    </script>
+</body>
+</html>
